@@ -16,6 +16,7 @@ enum ControlItemImage: Codable, Hashable {
     /// An image stored as data.
     case data(_ data: Data)
 
+    #if !NATIVE_ONLY
     /// A Cocoa representation of this image.
     @MainActor
     func nsImage(for appState: AppState) -> NSImage? {
@@ -45,6 +46,7 @@ enum ControlItemImage: Codable, Hashable {
             return image
         }
     }
+    #endif
 }
 
 extension ControlItemImage {

@@ -6,7 +6,23 @@
 import SwiftUI
 
 @main
-struct IceApp: App {
+enum IceApp {
+    @MainActor
+    static func main() {
+        #if NATIVE_ONLY
+        NativeIceDelegate.run()
+        #else
+        if #available(macOS 27, *) {
+            NativeIceDelegate.run()
+        } else {
+            LegacyIceApp.main()
+        }
+        #endif
+    }
+}
+
+#if !NATIVE_ONLY
+private struct LegacyIceApp: App {
     @NSApplicationDelegateAdaptor var appDelegate: AppDelegate
     @ObservedObject var appState = AppState()
 
@@ -21,3 +37,4 @@ struct IceApp: App {
         PermissionsWindow(appState: appState)
     }
 }
+#endif

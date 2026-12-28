@@ -1,3 +1,59 @@
+# My Ice for macOS 27
+
+This fork uses macOS Menu Bar Controls to collapse a group of apps. The original Ice 0.11.12 window list no longer identifies individual items on macOS 27. The native build skips the original permission prompts, dividers, updater and event monitors.
+
+## Run locally
+
+With Xcode 27 and an Apple Development identity, run `./build-native.sh`. The signed app goes to `~/Library/Developer/MyIce/My Ice.app`. To install in your Applications folder, quit My Ice and run `BUILD_DIR="$HOME/Applications" ./build-native.sh`. Use the same signing identity on subsequent builds. Set `SIGN_IDENTITY` if multiple identities are installed. The script builds for the current CPU without downloading packages. The original Xcode scheme also includes the legacy implementation for earlier macOS versions and requires its Swift packages and a signing team.
+
+1. Open My Ice and click **Choose File**. Select only `group.com.apple.controlcenter.plist` in the folder the picker opens, under `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/`. This saves a local bookmark. Managing visibility works without Screen Recording, Accessibility, System & App Protection Override, Input Monitoring or Full Disk Access. Reading and invoking menu commands requires per-app control.
+2. Drag an app from **Visible** to **Hidden** or click its icon. Choose a **Menu bar icon** at the top of the layout. Your choice applies immediately and persists across launches. Click the My Ice icon for the **Hidden Apps** panel. Right-click the icon or choose **Menu Bar Layout…** from the dropdown to reopen the layout. **Refresh** reloads the app list and visibility switches from macOS. Use it after adding an app or changing Menu Bar Controls. It leaves your saved group intact.
+3. Turn on **Launch at Login** at the bottom of Menu Bar Layout to start My Ice automatically. If macOS requests approval, use **Approve in Login Items**. The switch uses the main app registration in **System Settings → General → Login Items & Extensions**.
+4. Every launch collapses the saved Hidden group. Login launches stay in the menu bar unless setup or recovery needs attention. A normal quit restores the icons and keeps your group.
+5. Expand **Advanced** for **Restore All** and **Disconnect**. Both require confirmation. **Restore All** shows the icons My Ice hid and clears the saved group. **Disconnect** also closes file access and removes the saved bookmark. You’ll need to choose the Control Center file again. Neither action deletes that file or changes Launch at Login.
+
+## Hidden Apps panel
+
+Click My Ice to see a list of running apps in Hidden. Click outside or press Escape to dismiss it. Closed apps stay in Menu Bar Layout and reappear in the dropdown when running. Rows use the system selection highlight on hover and during keyboard navigation.
+
+Menu Bar Layout uses standard Finder app icons in both groups and while dragging. The dropdown uses menu bar artwork from installed apps, including ArtCraft Launcher, Cat Cursor, Ollama, QQ and PICO Connect. When artwork is unavailable, the dropdown uses a neutral menu bar symbol. Live badges and dynamic artwork may differ.
+
+### Automatic menu connections
+
+On macOS 27.3 or later, My Ice automatically requests control for running apps in Hidden. Apps that launch together are grouped into one request. Newly hidden apps and apps that start later are included when running. Each permission covers the entire target app. These automatic requests are limited to the named apps.
+
+My Ice remembers which apps it has already asked about, so declining or revoking permission won't cause repeated automatic prompts. Hover over a row and choose **Allow Control of [app]…** to retry. My Ice rechecks access when the panel opens and when you hover.
+
+My Ice checks for a published menu before collapsing an icon and when connecting to a running app. Hovering or navigating with the keyboard displays available commands without changing visibility. Clicking a row temporarily reveals that icon for up to 15 seconds and requests its primary action when authorized. Selecting another app hides the previous one. Moving an app to Visible cancels its timer.
+
+Some apps only attach a menu while it is open. If no commands are available, choose **Open Menu…** to let My Ice try the app’s menu action. If the app needs a physical right-click, right-click the temporarily visible status icon and press Escape. My Ice hides the icon when it recognizes the menu closing, when you cancel, or after 60 seconds. Apps that use custom windows may never expose a menu.
+
+My Ice listens for menu events only during a temporary reveal of the selected app. It keeps live menu references in memory and discards them when an app exits or leaves Hidden. With per-app access alone, Cat Cursor 0.1.0 can require another right-click after either app restarts. No menu contents are saved to disk.
+
+On macOS 27.3.1, if a request is pending, check **System Settings → Privacy & Security → System & App Protection Override → + → Recently Requested → My Ice → Choose Apps**. Add only the target app. **Ask First** can leave programmatic access unavailable. **Always** grants ongoing control of that target. Remove the target in the same settings to revoke access. Per-app control is sufficient for published menus and manual connection.
+
+### Startup right-clicks
+
+My Ice automatically connects running Hidden apps on every launch. Opening My Ice’s menu or editing the group interrupts a pass. With per-app permissions My Ice can read published menus and connect manually. With full **System & App Protection Override** and mouse-event access on macOS 27.3 or later it can also right-click icons automatically.
+
+Full override lets the app control other apps and observe user input throughout your Mac. **Advanced → Request Access…** appears when full access is missing. Review or revoke the grant in **System Settings → Privacy & Security → System & App Protection Override**. See [Apple’s instructions for changing access](https://support.apple.com/en-us/149699). This feature needs no Screen Recording, Full Disk Access or helper process.
+
+My Ice skips menus it can read directly. For other apps, it briefly reveals one icon at a time, checks the button’s process ID and position on the main display, then briefly moves the pointer over the button to right-click. It restores the pointer if you haven’t moved it, asks the app to dismiss the menu and restores the hidden state. Icons and menus can briefly appear. My Ice skips missing or ambiguous buttons and pauses for active input.
+
+Apps such as QQ discard their menus on close. For a flat menu, My Ice keeps the last set of command titles, separators, checkmarks and enabled states in memory. Hovering shows that list while the icon stays hidden. Selecting an entry briefly reopens the original menu. My Ice invokes the command only if the running app and the complete menu still match and the command is enabled with a unique title. If the menu changed, choose directly from the fresh native menu. **Open Menu…** remains available when no usable menu was captured.
+
+One switch controls all icons owned by an app. macOS controls the order, system items and overflow near the notch.
+
+## Recovery and testing
+
+My Ice changes the system's per-app visibility switches. The underlying `trackedApplications` preference format is undocumented and may change. The app checks for conflicting edits and reads back changes. Avoid editing the same switches concurrently. If My Ice is force-quit or access stops working, turn affected apps back on in **System Settings → Menu Bar → Menu Bar Controls**. Reopen My Ice and reconnect the file if necessary. Turn off Launch at Login and quit or disconnect before uninstalling.
+
+Run `Tests/NativeMenuBar/run.sh` for preference, grouping, row selection and artwork tests. For a live smoke test, open the panel and check that the entire group stays hidden. Click a running app, verify that only its switch turns on, then check that it turns off again after 15 seconds. Check that closed apps are absent, clicking outside dismisses the dropdown, and Menu Bar Layout still opens. With per-app access enabled, compare hover and left click with the app’s own menu and primary action.
+
+---
+
+## Original Ice documentation
+
 <div align="center">
     <img src="Ice/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width=200 height=200>
     <h1>Ice</h1>
