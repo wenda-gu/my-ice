@@ -7,6 +7,7 @@ final class NativeMenuBarManager: ObservableObject {
     private let bookmarkKey = "MenuBarControlsBookmark"
     private let membersKey = "HiddenApplications"
     private let disabledKey = "DisabledByMyIce"
+    private let access = MenuBarAccess()
     private var store: MenuBarPreferences?
     private var scopedURL: URL?
 
@@ -115,19 +116,13 @@ final class NativeMenuBarManager: ObservableObject {
             guard let changes = layout?.startupChanges, !changes.isEmpty else { return }
             apply(changes, members: savedMembers)
         } catch {
-            message = error.localizedDescription
+            message = (error as? TrackedApplications.Failure)?.errorDescription
+                ?? "My Ice couldn’t reconnect to Menu Bar Controls. Allow access again to use your saved layout."
         }
     }
 
-    func chooseFile() {
-        let panel = NSOpenPanel()
-        panel.title = "Menu Bar Controls"
-        panel.message = "Select group.com.apple.controlcenter.plist to read and change per-app menu bar switches."
-        panel.prompt = "Allow Access"
-        panel.directoryURL = MenuBarPreferences.file.deletingLastPathComponent()
-        panel.allowedContentTypes = [.propertyList]
-        panel.allowsMultipleSelection = false
-        panel.canChooseDirectories = false
+    func requestMenuBarAccess() {
+        let panel = access.makePanel()
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try connect(url, remember: true)
@@ -137,8 +132,8 @@ final class NativeMenuBarManager: ObservableObject {
     }
 
     private func connect(_ url: URL, remember: Bool) throws {
-        guard url.standardizedFileURL == MenuBarPreferences.file.standardizedFileURL else {
-            message = "Choose group.com.apple.controlcenter.plist in Control Center’s Preferences folder."
+        guard MenuBarAccess.accepts(url) else {
+            message = "My Ice can only use the selected Control Center settings file. Try again without changing the selection."
             return
         }
         let scoped = url.startAccessingSecurityScopedResource()

@@ -8,7 +8,7 @@ struct TrackedApplications {
 
         var errorDescription: String? {
             switch self {
-            case .unreadable: "Can't read Menu Bar Controls. Choose the Control Center file again."
+            case .unreadable: "My Ice couldn’t read Menu Bar Controls. Allow access again to reconnect."
             case .format: "This version of Menu Bar Controls has an unfamiliar format. No changes were made."
             case .conflict: "Menu Bar Controls changed. Refresh the list and try again."
             case .writeFailed: "Couldn't verify the change. Check System Settings → Menu Bar → Menu Bar Controls."

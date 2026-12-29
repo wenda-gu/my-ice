@@ -5,37 +5,33 @@ struct NativeLayoutView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Menu Bar Layout").font(.largeTitle.bold())
-                Spacer()
-                Picker("Menu bar icon", selection: $manager.iconName) {
-                    ForEach(ControlItemImageSet.userSelectableIceIcons, id: \.name) { icon in
-                        if let image = NativeMenuBarIcon.image(for: icon.name, collapsed: manager.layout?.hidden.isEmpty == false) {
-                            Image(nsImage: image)
-                                .renderingMode(.template)
-                                .accessibilityLabel(icon.name.rawValue)
-                                .help(icon.name.rawValue)
-                                .tag(icon.name)
+            if let layout = manager.layout {
+                HStack {
+                    Text("Menu Bar Layout").font(.largeTitle.bold())
+                    Spacer()
+                    Picker("Menu bar icon", selection: $manager.iconName) {
+                        ForEach(ControlItemImageSet.userSelectableIceIcons, id: \.name) { icon in
+                            if let image = NativeMenuBarIcon.image(for: icon.name, collapsed: !layout.hidden.isEmpty) {
+                                Image(nsImage: image)
+                                    .renderingMode(.template)
+                                    .accessibilityLabel(icon.name.rawValue)
+                                    .help(icon.name.rawValue)
+                                    .tag(icon.name)
+                            }
                         }
                     }
-                }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                if manager.layout != nil {
+                    .pickerStyle(.segmented)
+                    .fixedSize()
                     Button("Refresh", systemImage: "arrow.clockwise", action: manager.refresh)
                         .help("Reload apps and visibility from macOS without clearing your Hidden group.")
                 }
-            }
-            if let message = manager.message {
-                HStack {
-                    Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if manager.layout != nil {
-                        Button("Reconnect…", action: manager.chooseFile)
+                if let message = manager.message {
+                    HStack {
+                        Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Reconnect…", action: manager.requestMenuBarAccess)
                     }
                 }
-            }
-            if let layout = manager.layout {
                 LayoutGroups(
                     hidden: manager.apps(layout.members, hidden: true),
                     visible: manager.apps(layout.visible, hidden: false),
@@ -44,16 +40,7 @@ struct NativeLayoutView: View {
                 )
                 AdvancedLayoutSettings(manager: manager, hasMembers: !layout.members.isEmpty)
             } else {
-                Spacer()
-                VStack(spacing: 14) {
-                    Image(systemName: "menubar.rectangle").font(.system(size: 44)).foregroundStyle(.tint)
-                    Text("Connect Menu Bar Controls").font(.title2.bold())
-                    Text(MenuBarPreferences.file.lastPathComponent).font(.body.monospaced())
-                    Button("Choose File…", action: manager.chooseFile)
-                        .buttonStyle(.borderedProminent).controlSize(.large)
-                }
-                .multilineTextAlignment(.center).frame(maxWidth: 445).frame(maxWidth: .infinity)
-                Spacer()
+                MenuBarSetup(message: manager.message, connect: manager.requestMenuBarAccess)
             }
             Divider()
             HStack {
@@ -72,6 +59,33 @@ struct NativeLayoutView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             manager.refresh()
         }
+    }
+}
+
+private struct MenuBarSetup: View {
+    let message: String?
+    let connect: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable().frame(width: 88, height: 88)
+            Text("Organize your menu bar").font(.largeTitle.bold())
+            Text("My Ice needs access to one Control Center settings file to show and hide app icons.")
+                .font(.title3)
+            Text("My Ice selects the file for you. Click **Allow Access** in the next window.")
+            if let message {
+                Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+            }
+            Button("Connect Menu Bar…", action: connect)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+                .padding(.top, 6)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: 400)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -211,7 +225,7 @@ private struct AdvancedLayoutSettings: View {
                             .keyboardShortcut(.defaultAction)
                         Button("Disconnect", role: .destructive) { manager.disconnect() }
                     } message: {
-                        Text("My Ice will show the icons it hid, clear your saved group and forget the Control Center file. To manage icons again, you’ll need to choose the file and rebuild your group.")
+                        Text("My Ice will show the icons it hid, clear your saved group and forget access to Menu Bar Controls. You’ll need to reconnect and rebuild your group.")
                     }
             }
             .padding(.top, 6)

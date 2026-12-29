@@ -201,6 +201,20 @@ print("Passed layout drop positions, independent saved orders and dropdown filte
 
 MainActor.assumeIsolated {
     _ = NSApplication.shared
+    // Setup should open on the exact file and never accept a sibling or folder.
+    let access = MenuBarAccess()
+    let prompt = access.makePanel()
+    let target = MenuBarPreferences.file
+    let folder = target.deletingLastPathComponent()
+    precondition(prompt.directoryURL?.standardizedFileURL == target.standardizedFileURL)
+    precondition(prompt.canChooseFiles && !prompt.canChooseDirectories && !prompt.allowsMultipleSelection)
+    precondition(prompt.prompt == "Allow Access" && prompt.delegate === access)
+    precondition(access.panel(prompt, shouldEnable: target) && MenuBarAccess.accepts(target))
+    precondition(!access.panel(prompt, shouldEnable: folder.appendingPathComponent("other.plist")))
+    precondition(!MenuBarAccess.accepts(folder))
+    precondition(!MenuBarAccess.accepts(directory.appendingPathComponent(target.lastPathComponent)))
+    print("Passed preselected menu bar access and unrelated file rejection checks")
+
     // Manual connection needs a readable, nonmodal prompt while the other app has focus.
     for name in ["Cat Cursor", "An App With a Much Longer Menu Bar Name"] {
         var cancelled = false

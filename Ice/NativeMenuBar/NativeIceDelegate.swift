@@ -98,7 +98,7 @@ final class NativeIceDelegate: NSObject, NSApplicationDelegate {
         if manager.revealAll(forget: false) { return .terminateNow }
         let alert = NSAlert()
         alert.messageText = "Some apps may still be hidden."
-        alert.informativeText = "Reconnect the file or restore the switches in System Settings → Menu Bar → Menu Bar Controls."
+        alert.informativeText = "Reconnect to Menu Bar Controls or restore the switches in System Settings → Menu Bar → Menu Bar Controls."
         alert.addButton(withTitle: "Return to Layout")
         alert.addButton(withTitle: "Quit Anyway")
         if alert.runModal() == .alertSecondButtonReturn { return .terminateNow }
