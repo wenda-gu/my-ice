@@ -1,14 +1,17 @@
 import AppKit
 import ApplicationServices
 
-/// Restrict both access checks and requests to named application targets.
 enum NativeAppMenu {
-    static func hasAccess(to id: String, prompt: Bool = false) -> Bool {
-        checkAccess(to: [id], prompt: prompt)
+    static func hasAccess(to id: String) -> Bool {
+        guard !id.isEmpty else { return false }
+        guard #available(macOS 27.3, *) else { return AXIsProcessTrusted() }
+        return checkAccess(to: [id], prompt: false)
     }
 
+    // Never translate a named app request into a system-wide prompt.
+    @available(macOS 27.3, *)
     static func checkAccess(to ids: Set<String>, prompt: Bool) -> Bool {
-        guard #available(macOS 27.3, *), !ids.isEmpty, !ids.contains(""),
+        guard !ids.isEmpty, !ids.contains(""),
               !ids.contains(kAXTrustedCheckTargetAllApplications as String) else { return false }
         let options: [String: Any] = [
             kAXTrustedCheckOptionTargetBundleIdentifier as String: ids.sorted(),

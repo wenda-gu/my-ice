@@ -12,7 +12,7 @@ Images marked `-development` are for local testing. Gatekeeper can block them on
 
 With Xcode 27 and an Apple Development identity, run `./build-native.sh`. The signed app goes to `~/Library/Developer/MyIce/My Ice.app`. To install in your Applications folder, quit My Ice and run `BUILD_DIR="$HOME/Applications" ./build-native.sh`. Use the same signing identity on subsequent builds. Set `SIGN_IDENTITY` if multiple identities are installed. The script builds for the current CPU without downloading packages. The original Xcode scheme also includes the legacy implementation for earlier macOS versions and requires its Swift packages and a signing team.
 
-1. Open My Ice and click **Allow Access** in the macOS dialog. My Ice selects the Control Center settings file for you and remembers your approval on this Mac. If you cancel, click the My Ice menu bar icon to try again. Managing visibility works without Screen Recording, Accessibility, System & App Protection Override, Input Monitoring or Full Disk Access. Reading and invoking menu commands requires per-app control.
+1. Open My Ice and click **Allow Access** in the macOS dialog. My Ice selects the Control Center settings file for you and remembers your approval on this Mac. If you cancel, click the My Ice menu bar icon to try again. Managing visibility works without Screen Recording, Accessibility, System & App Protection Override, Input Monitoring or Full Disk Access. Reading and invoking menu commands requires [additional permission](#automatic-menu-connections).
 2. Drag an app from **Visible** to **Hidden** or click its icon. The default menu bar icon is **Dot**. Choose a different **Menu bar icon** at the top of the layout. Your choice applies immediately and persists across launches. Click the My Ice icon for the **Hidden Apps** panel. Right-click the icon or choose **Menu Bar Layout…** from the dropdown to reopen the layout. **Refresh** reloads the app list and visibility switches from macOS. Use it after adding an app or changing Menu Bar Controls. It leaves your saved group intact.
 3. Turn on **Launch at Login** at the bottom of Menu Bar Layout to start My Ice automatically. If macOS requests approval, use **Approve in Login Items**. The switch uses the main app registration in **System Settings → General → Login Items & Extensions**.
 4. Every launch collapses the saved Hidden group. A login launch never opens the file dialog automatically. If access is missing, click the My Ice menu bar icon to reconnect. A normal quit restores the icons and keeps your group.
@@ -43,7 +43,9 @@ Menu Bar Layout uses standard Finder app icons in both groups and while dragging
 
 ### Automatic menu connections
 
-On macOS 27.3 or later, My Ice automatically requests control for running apps in Hidden. Apps that launch together are grouped into one request. Newly hidden apps and apps that start later are included when running. Each permission covers the entire target app. These automatic requests are limited to the named apps.
+**macOS 27.0–27.2** only supports system-wide control. My Ice uses existing Accessibility approval to read hidden apps’ menus. If you see **Allow Menu Control…** when hovering, select it and review the full-access warning. To proceed, choose **Request Full Access**, approve My Ice in System Settings, then quit and reopen My Ice to connect menus at startup. Hovering alone never requests system-wide access. If you decline, you can still show and hide icons.
+
+**macOS 27.3 or later** supports per-app control. My Ice automatically requests control for running apps in Hidden. Apps that launch together are grouped into one request. Newly hidden apps and apps that start later are included when running. Each permission covers the entire target app. These automatic requests are limited to the named apps.
 
 My Ice remembers which apps it has already asked about, so declining or revoking permission won't cause repeated automatic prompts. Hover over a row and choose **Allow Control of [app]…** to retry. My Ice rechecks access when the panel opens and when you hover.
 
@@ -57,7 +59,7 @@ On macOS 27.3.1, if a request is pending, check **System Settings → Privacy & 
 
 ### Startup right-clicks
 
-My Ice automatically connects running Hidden apps on every launch. Opening My Ice’s menu or editing the group interrupts a pass. With per-app permissions My Ice can read published menus and connect manually. With full **System & App Protection Override** and mouse-event access on macOS 27.3 or later it can also right-click icons automatically.
+My Ice automatically connects running Hidden apps on every launch. Opening My Ice’s menu or editing the group interrupts a pass. With per-app permissions My Ice can read published menus and connect manually. Automatic right-clicks require both system-wide control and mouse-event access on all supported versions of macOS.
 
 Full override lets the app control other apps and observe user input throughout your Mac. **Advanced → Request Access…** appears when full access is missing. Review or revoke the grant in **System Settings → Privacy & Security → System & App Protection Override**. See [Apple’s instructions for changing access](https://support.apple.com/en-us/149699). This feature needs no Screen Recording, Full Disk Access or helper process.
 

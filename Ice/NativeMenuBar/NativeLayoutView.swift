@@ -175,7 +175,7 @@ private struct AdvancedLayoutSettings: View {
     var body: some View {
         DisclosureGroup("Advanced", isExpanded: $expanded) {
             HStack {
-                if #available(macOS 27.3, *), !MenuBarClick.permitted {
+                if !MenuBarClick.permitted {
                     Button("Request Access…") { MenuBarClick.requestAccess() }
                         .help("Allow My Ice to open hidden apps’ menus automatically.")
                 }

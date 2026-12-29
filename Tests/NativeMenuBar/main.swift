@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 
 func encode(_ value: Any) throws -> Data {
     try PropertyListSerialization.data(fromPropertyList: value, format: .binary, options: 0)
@@ -99,9 +100,12 @@ precondition(partiallyShown.panelIDs(running: ["first", "second"], revealedID: "
 precondition(movedOut.panelIDs(running: ["second"], revealedID: "second").isEmpty)
 precondition(NativeAppMenu.Action.press.accessibilityAction == kAXPressAction)
 precondition(NativeAppMenu.Action.showMenu.accessibilityAction == kAXShowMenuAction)
-precondition(!NativeAppMenu.checkAccess(to: [], prompt: false))
+precondition(!NativeAppMenu.hasAccess(to: ""))
 if #available(macOS 27.3, *) {
+    precondition(!NativeAppMenu.checkAccess(to: [], prompt: false))
     precondition(!NativeAppMenu.checkAccess(to: ["first", kAXTrustedCheckTargetAllApplications as String], prompt: false))
+} else {
+    precondition(NativeAppMenu.hasAccess(to: "test.myice.app") == AXIsProcessTrusted())
 }
 print("Passed running-app filters and separate primary and context actions")
 
@@ -332,8 +336,12 @@ MainActor.assumeIsolated {
     otherMenu.identifier = .init("test.myice.missing")
     inspector.menuNeedsUpdate(otherMenu)
     precondition(otherMenu.items.count == 1)
+    precondition(otherMenu.items.first?.isEnabled == true && otherMenu.items.first?.action != nil)
     if #available(macOS 27.3, *) {
         precondition(otherMenu.items.first?.title == "Allow Control of Other…")
+    } else {
+        precondition(otherMenu.items.first?.title == "Allow Menu Control…")
+        precondition(MenuBarClick.permitted == (AXIsProcessTrusted() && CGPreflightPostEventAccess()))
     }
     precondition(manager.revealedID == nil)
 

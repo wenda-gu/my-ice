@@ -62,10 +62,10 @@ final class NativePanel: NSObject, NSMenuDelegate {
             menu.addItem(CommandItem("Open Menu…") { [weak self] in self?.select(id, .showMenu) })
         } else if #available(macOS 27.3, *) {
             menu.addItem(CommandItem("Allow Control of \(menu.title)…") {
-                _ = NativeAppMenu.hasAccess(to: id, prompt: true)
+                _ = NativeAppMenu.checkAccess(to: [id], prompt: true)
             })
         } else {
-            menu.addItem(withTitle: "Requires macOS 27.3", action: nil, keyEquivalent: "").isEnabled = false
+            menu.addItem(CommandItem("Allow Menu Control…") { MenuBarClick.requestAccess() })
         }
     }
 

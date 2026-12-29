@@ -15,7 +15,6 @@ final class StatusMenuConnections {
     }
 
     func sync(members: Set<String>) {
-        guard #available(macOS 27.3, *) else { return }
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
         let targets = members.intersection(running)
         for id in Array(connections.keys) where !targets.contains(id) {
@@ -28,13 +27,14 @@ final class StatusMenuConnections {
 
         // Coalesce app launches at login and avoid prompting during menu tracking.
         requestTask?.cancel()
-        guard !targets.isEmpty else { return }
+        guard #available(macOS 27.3, *), !targets.isEmpty else { return }
         requestTask = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(750)) } catch { return }
             self?.requestAccess(members: members)
         }
     }
 
+    @available(macOS 27.3, *)
     private func requestAccess(members: Set<String>) {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
         let targets = members.intersection(running)

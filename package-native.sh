@@ -72,6 +72,11 @@ Control Center settings file it needs to show and hide app icons.
 If you cancel, click the My Ice menu bar icon to try again.
 Settings and permissions stay on each Mac.
 
+On macOS 27.0–27.2, reading app menus requires control of all apps.
+To enable it, hover over a hidden app and choose Allow Menu Control…
+Review the request, then quit and reopen My Ice after approval.
+You can still show and hide icons without granting control.
+
 Source revision $commit
 EOF
 } > "$work/image/Install My Ice.txt"
