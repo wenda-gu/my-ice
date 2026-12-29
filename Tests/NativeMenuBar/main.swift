@@ -134,7 +134,10 @@ let preferences = UserDefaults(suiteName: suite)!
 defer { preferences.removePersistentDomain(forName: suite) }
 preferences.set(["app.test"], forKey: "HiddenApplications")
 preferences.set(["app.test"], forKey: "DisabledByMyIce")
-precondition(NativeMenuBarIcon.load(from: preferences) == .iceCube)
+let initialIcon = NativeMenuBarIcon.load(from: preferences)
+precondition(initialIcon == .dot)
+precondition(NativeMenuBarIcon.source(for: initialIcon, collapsed: true) == .catalog("DotFill"))
+precondition(NativeMenuBarIcon.source(for: initialIcon, collapsed: false) == .catalog("DotStroke"))
 precondition(NativeMenuBarIcon.source(for: .iceCube, collapsed: true) == .catalog("IceCubeFill"))
 precondition(NativeMenuBarIcon.source(for: .iceCube, collapsed: false) == .catalog("IceCubeStroke"))
 for icon in ControlItemImageSet.userSelectableIceIcons {
@@ -155,7 +158,7 @@ for icon in ControlItemImageSet.userSelectableIceIcons {
     }
 }
 preferences.set("unknown", forKey: "MenuBarIcon")
-precondition(NativeMenuBarIcon.load(from: preferences) == .iceCube)
+precondition(NativeMenuBarIcon.load(from: preferences) == .dot)
 precondition(preferences.stringArray(forKey: "HiddenApplications") == ["app.test"])
 precondition(preferences.stringArray(forKey: "DisabledByMyIce") == ["app.test"])
 print("Passed icon selection, persistence, resources and fallback checks")

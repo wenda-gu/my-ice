@@ -9,23 +9,19 @@ enum NativeMenuBarIcon {
         guard let value = defaults.string(forKey: key),
               let name = Name(rawValue: value),
               ControlItemImageSet.userSelectableIceIcons.contains(where: { $0.name == name })
-        else { return .iceCube }
+        else { return ControlItemImageSet.defaultIceIcon.name }
         return name
     }
 
     static func save(_ name: Name, to defaults: UserDefaults) {
-        if name == .iceCube {
-            defaults.removeObject(forKey: key)
-        } else {
-            defaults.set(name.rawValue, forKey: key)
-        }
+        defaults.set(name.rawValue, forKey: key)
     }
 
     static func source(for name: Name, collapsed: Bool) -> ControlItemImage {
         // My Ice originally used a filled cube when collapsed and an outline when expanded.
-        guard name != .iceCube,
-              let set = ControlItemImageSet.userSelectableIceIcons.first(where: { $0.name == name })
-        else { return .catalog(collapsed ? "IceCubeFill" : "IceCubeStroke") }
+        if name == .iceCube { return .catalog(collapsed ? "IceCubeFill" : "IceCubeStroke") }
+        let set = ControlItemImageSet.userSelectableIceIcons.first { $0.name == name }
+            ?? ControlItemImageSet.defaultIceIcon
         return collapsed ? set.hidden : set.visible
     }
 

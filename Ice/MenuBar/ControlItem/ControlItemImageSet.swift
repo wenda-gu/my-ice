@@ -60,11 +60,7 @@ extension ControlItemImageSet {
             hidden: .symbol("door.left.hand.closed"),
             visible: .symbol("door.left.hand.open")
         ),
-        ControlItemImageSet(
-            name: .dot,
-            hidden: .catalog("DotFill"),
-            visible: .catalog("DotStroke")
-        ),
+        defaultIceIcon,
         ControlItemImageSet(
             name: .ellipsis,
             hidden: .catalog("EllipsisFill"),

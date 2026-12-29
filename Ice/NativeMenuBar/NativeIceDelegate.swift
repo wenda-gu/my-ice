@@ -56,7 +56,7 @@ final class NativeIceDelegate: NSObject, NSApplicationDelegate {
     private func updateIcon() {
         let collapsed = !showingPanel
         let image = NativeMenuBarIcon.image(for: manager.iconName, collapsed: collapsed)
-        status.button?.image = image ?? NSImage(systemSymbolName: "cube", accessibilityDescription: "My Ice")
+        status.button?.image = image ?? NSImage(systemSymbolName: collapsed ? "circle.fill" : "circle", accessibilityDescription: "My Ice")
         status.button?.setAccessibilityLabel("My Ice")
     }
 
