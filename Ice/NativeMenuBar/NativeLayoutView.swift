@@ -176,7 +176,7 @@ private struct AdvancedLayoutSettings: View {
         DisclosureGroup("Advanced", isExpanded: $expanded) {
             HStack {
                 if !MenuBarClick.permitted {
-                    Button("Request Access…") { MenuBarClick.requestAccess() }
+                    Button("Request Access…") { manager.menus.requestMenuControl() }
                         .help("Allow My Ice to open hidden apps’ menus automatically.")
                 }
                 Spacer()

@@ -286,6 +286,20 @@ MainActor.assumeIsolated {
     precondition(StatusMenuConnections.pendingRequests(running: active, members: [],
         considered: [], allowed: []).isEmpty)
 
+    // Before per-app control, the first running member triggers a single
+    // request across refreshes, different apps and subsequent launches.
+    let controlSuite = "MyIceMenuTests." + UUID().uuidString
+    let controlDefaults = UserDefaults(suiteName: controlSuite)!
+    defer { controlDefaults.removePersistentDomain(forName: controlSuite) }
+    precondition(!StatusMenuConnections.needsInitialSystemRequest(targets: [], trusted: false, defaults: controlDefaults))
+    precondition(StatusMenuConnections.needsInitialSystemRequest(targets: ["first"], trusted: false, defaults: controlDefaults))
+    precondition(!StatusMenuConnections.needsInitialSystemRequest(targets: ["second"], trusted: false,
+                                                                  defaults: UserDefaults(suiteName: controlSuite)!))
+    controlDefaults.removePersistentDomain(forName: controlSuite)
+    precondition(!StatusMenuConnections.needsInitialSystemRequest(targets: ["first"], trusted: true, defaults: controlDefaults))
+    precondition(!StatusMenuConnections.needsInitialSystemRequest(targets: ["first"], trusted: false, defaults: controlDefaults))
+    print("Passed one-time system menu access request, preapproval and revocation checks")
+
     // A transient status menu can be rendered after the app discards its AX
     // objects. A stale selection must never run a different command.
     let open = StatusMenuSnapshot.Row.command("Open", enabled: true, checked: false)
@@ -340,7 +354,7 @@ MainActor.assumeIsolated {
     if #available(macOS 27.3, *) {
         precondition(otherMenu.items.first?.title == "Allow Control of Other…")
     } else {
-        precondition(otherMenu.items.first?.title == "Allow Menu Control…")
+        precondition(otherMenu.items.first?.title == "Retry Menu Access…")
         precondition(MenuBarClick.permitted == (AXIsProcessTrusted() && CGPreflightPostEventAccess()))
     }
     precondition(manager.revealedID == nil)

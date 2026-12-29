@@ -1,13 +1,15 @@
 import AppKit
 import ApplicationServices
 
-/// Menu references belong to a running process. Only the list of targets
-/// already considered for an automatic permission request survives a restart.
+/// Menu references belong to a running process. Only permission request
+/// history survives a restart.
 @MainActor
 final class StatusMenuConnections {
     private let requestedKey = "MenuControlRequests"
+    private static let systemRequestKey = "SystemMenuControlRequested"
     private var connections: [String: StatusMenuConnection] = [:]
     private var requestTask: Task<Void, Never>?
+    var onSystemAccessGranted: (() -> Void)?
 
     static func pendingRequests(running: Set<String>, members: Set<String>,
                                 considered: Set<String>, allowed: Set<String>) -> Set<String> {
@@ -25,12 +27,59 @@ final class StatusMenuConnections {
             if let current = connection(for: id), current !== previous { current.discover() }
         }
 
-        // Coalesce app launches at login and avoid prompting during menu tracking.
+        guard #available(macOS 27.3, *) else {
+            if targets.isEmpty { requestTask?.cancel() }
+            if Self.needsInitialSystemRequest(targets: targets, trusted: AXIsProcessTrusted(), defaults: .standard) {
+                requestSystemAccess()
+            }
+            return
+        }
+
+        // Coalesce named app requests at login.
         requestTask?.cancel()
-        guard #available(macOS 27.3, *), !targets.isEmpty else { return }
+        guard !targets.isEmpty else { return }
         requestTask = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(750)) } catch { return }
             self?.requestAccess(members: members)
+        }
+    }
+
+    // Older systems have one grant for every app. Remember an existing grant
+    // too, so revoking it later won't immediately trigger another prompt.
+    static func needsInitialSystemRequest(targets: Set<String>, trusted: @autoclosure () -> Bool,
+                                          defaults: UserDefaults) -> Bool {
+        guard !targets.isEmpty, !defaults.bool(forKey: systemRequestKey) else { return false }
+        defaults.set(true, forKey: systemRequestKey)
+        return !trusted()
+    }
+
+    func requestMenuControl() {
+        if #available(macOS 27.3, *) {
+            MenuBarClick.requestAccess()
+        } else {
+            UserDefaults.standard.set(true, forKey: Self.systemRequestKey)
+            requestSystemAccess()
+        }
+    }
+
+    private func requestSystemAccess() {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
+        _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
+
+        // The system prompt is asynchronous. Resume startup once after approval,
+        // without polling indefinitely if the user dismisses it.
+        requestTask?.cancel()
+        requestTask = Task { [weak self] in
+            for _ in 0..<120 {
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                guard let self, !Task.isCancelled else { return }
+                // Wait for any open menu or layout drag to finish.
+                if RunLoop.main.currentMode == .eventTracking { continue }
+                if MenuBarClick.permitted {
+                    self.onSystemAccessGranted?()
+                    return
+                }
+            }
         }
     }
 

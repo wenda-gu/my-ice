@@ -14,20 +14,18 @@ enum MenuBarClick {
         return AXIsProcessTrustedWithOptions(options as CFDictionary)
     }
 
+    @available(macOS 27.3, *)
     static func requestAccess() {
         let alert = NSAlert()
-        var options: [String: Any] = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-        if #available(macOS 27.3, *) {
-            options[kAXTrustedCheckOptionTargetBundleIdentifier as String] = kAXTrustedCheckTargetAllApplications
-            alert.messageText = "Request full System & App Protection Override?"
-            alert.informativeText = "This allows My Ice to control all apps and monitor input across your Mac. My Ice uses it to find and right-click hidden menu bar buttons at startup. You can keep using per-app access instead."
-        } else {
-            alert.messageText = "Allow My Ice to control all apps?"
-            alert.informativeText = "This version of macOS requires system-wide access to read and open app menus. It lets My Ice control all apps and monitor input. After approving access in System Settings, reopen My Ice to connect hidden menus."
-        }
+        alert.messageText = "Request full System & App Protection Override?"
+        alert.informativeText = "This allows My Ice to control all apps and monitor input across your Mac. My Ice uses it to find and right-click hidden menu bar buttons at startup. You can keep using per-app access instead."
         alert.addButton(withTitle: "Request Full Access")
         alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let options: [String: Any] = [
+            kAXTrustedCheckOptionTargetBundleIdentifier as String: kAXTrustedCheckTargetAllApplications,
+            kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true
+        ]
         _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
     }
 

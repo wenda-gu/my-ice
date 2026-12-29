@@ -38,6 +38,11 @@ final class NativeIceDelegate: NSObject, NSApplicationDelegate {
             if manager.layout == nil { window.orderOut(nil) }
         }
         manager.onRehideFailure = { [weak self] in self?.showSettings() }
+        manager.menus.onSystemAccessGranted = { [weak self] in
+            guard let self, !showingPanel else { return }
+            manager.refresh()
+            manager.prepareMenus()
+        }
         let event = NSAppleEventManager.shared().currentAppleEvent
         let loginLaunch = event?.eventID == kAEOpenApplication &&
             event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem

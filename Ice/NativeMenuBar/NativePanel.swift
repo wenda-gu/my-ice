@@ -65,7 +65,7 @@ final class NativePanel: NSObject, NSMenuDelegate {
                 _ = NativeAppMenu.checkAccess(to: [id], prompt: true)
             })
         } else {
-            menu.addItem(CommandItem("Allow Menu Control…") { MenuBarClick.requestAccess() })
+            menu.addItem(CommandItem("Retry Menu Access…") { [weak self] in self?.manager.menus.requestMenuControl() })
         }
     }
 

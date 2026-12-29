@@ -43,11 +43,13 @@ Menu Bar Layout uses standard Finder app icons in both groups and while dragging
 
 ### Automatic menu connections
 
-**macOS 27.0–27.2** only supports system-wide control. My Ice uses existing Accessibility approval to read hidden apps’ menus. If you see **Allow Menu Control…** when hovering, select it and review the full-access warning. To proceed, choose **Request Full Access**, approve My Ice in System Settings, then quit and reopen My Ice to connect menus at startup. Hovering alone never requests system-wide access. If you decline, you can still show and hide icons.
+**macOS 27.0–27.2** only supports system-wide control. The first time an app in Hidden is running, My Ice automatically requests access from macOS unless you already granted it. Approval lets My Ice control all apps and monitor input across your Mac. You can decline and still show and hide icons.
+
+My Ice checks for approval for two minutes and starts connecting menus as soon as control and mouse-event access are available. If you approve later, reopen My Ice to run the startup connection again. My Ice won’t automatically ask again if you decline or revoke access. To retry, choose **Retry Menu Access…** from a hidden app’s submenu or **Advanced → Request Access…** in Menu Bar Layout.
 
 **macOS 27.3 or later** supports per-app control. My Ice automatically requests control for running apps in Hidden. Apps that launch together are grouped into one request. Newly hidden apps and apps that start later are included when running. Each permission covers the entire target app. These automatic requests are limited to the named apps.
 
-My Ice remembers which apps it has already asked about, so declining or revoking permission won't cause repeated automatic prompts. Hover over a row and choose **Allow Control of [app]…** to retry. My Ice rechecks access when the panel opens and when you hover.
+For per-app requests, My Ice remembers which apps it has already asked about, so declining or revoking permission won't cause repeated automatic prompts. Hover over a row and choose **Allow Control of [app]…** to retry. My Ice rechecks access when the panel opens and when you hover.
 
 My Ice checks for a published menu before collapsing an icon and when connecting to a running app. Hovering or navigating with the keyboard displays available commands without changing visibility. Clicking a row temporarily reveals that icon for up to 15 seconds and requests its primary action when authorized. Selecting another app hides the previous one. Moving an app to Visible cancels its timer.
 
