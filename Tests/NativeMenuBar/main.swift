@@ -215,7 +215,18 @@ MainActor.assumeIsolated {
     precondition(access.panel(prompt, shouldEnable: target) && MenuBarAccess.accepts(target))
     precondition(!access.panel(prompt, shouldEnable: folder.appendingPathComponent("other.plist")))
     precondition(!MenuBarAccess.accepts(folder))
-    precondition(!MenuBarAccess.accepts(directory.appendingPathComponent(target.lastPathComponent)))
+    let unrelated = directory.appendingPathComponent(target.lastPathComponent)
+    precondition(!MenuBarAccess.accepts(unrelated))
+    // Reject a mismatched selection before reading or saving any bookmark.
+    let unconnected = NativeMenuBarManager()
+    do {
+        try unconnected.connect(unrelated)
+        fatalError("Accepted an unrelated settings file")
+    } catch TrackedApplications.Failure.unreadable {
+        precondition(unconnected.layout == nil)
+    } catch {
+        fatalError("Unexpected setup error: \(error)")
+    }
     print("Passed preselected menu bar access and unrelated file rejection checks")
 
     // Manual connection needs a readable, nonmodal prompt while the other app has focus.

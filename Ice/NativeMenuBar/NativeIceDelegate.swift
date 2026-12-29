@@ -5,11 +5,13 @@ import SwiftUI
 @MainActor
 final class NativeIceDelegate: NSObject, NSApplicationDelegate {
     private let manager = NativeMenuBarManager()
+    private let access = MenuBarAccess()
     private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private var showingPanel = false
     private lazy var panel = NativePanel(manager: manager) { [weak self] in self?.showSettings() }
     private lazy var window: NSWindow = {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: NativeLayoutView(manager: manager)))
+        let layout = NativeLayoutView(manager: manager) { [weak self] in self?.requestAccess() }
+        let window = NSWindow(contentViewController: NSHostingController(rootView: layout))
         window.title = "My Ice"
         window.styleMask = [.titled, .closable, .resizable, .miniaturizable]
         window.setContentSize(NSSize(width: 770, height: 650))
@@ -30,7 +32,11 @@ final class NativeIceDelegate: NSObject, NSApplicationDelegate {
         status.button?.target = self
         status.button?.action = #selector(clicked)
         status.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        manager.didUpdate = { [weak self] in self?.updateIcon() }
+        manager.didUpdate = { [weak self] in
+            guard let self else { return }
+            updateIcon()
+            if manager.layout == nil { window.orderOut(nil) }
+        }
         manager.onRehideFailure = { [weak self] in self?.showSettings() }
         let event = NSAppleEventManager.shared().currentAppleEvent
         let loginLaunch = event?.eventID == kAEOpenApplication &&
@@ -42,7 +48,7 @@ final class NativeIceDelegate: NSObject, NSApplicationDelegate {
         manager.start()
         manager.prepareMenus()
         updateIcon()
-        if !loginLaunch || manager.layout == nil || manager.message != nil {
+        if !loginLaunch || (manager.layout != nil && manager.message != nil) {
             showSettings()
         }
     }
@@ -86,7 +92,27 @@ final class NativeIceDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func showSettings() {
         NSApp.activate()
+        guard manager.layout != nil else { return requestAccess() }
         window.makeKeyAndOrderFront(nil)
+    }
+
+    private func requestAccess() {
+        access.present { [weak self] url in
+            guard let self else { return }
+            do {
+                let firstConnection = manager.layout == nil
+                try manager.connect(url)
+                if firstConnection { manager.prepareMenus() }
+                showSettings()
+            } catch {
+                let alert = NSAlert()
+                alert.messageText = "Couldn’t connect to Menu Bar Controls"
+                alert.informativeText = error.localizedDescription
+                alert.addButton(withTitle: "Try Again")
+                alert.addButton(withTitle: "Cancel")
+                if alert.runModal() == .alertFirstButtonReturn { requestAccess() }
+            }
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

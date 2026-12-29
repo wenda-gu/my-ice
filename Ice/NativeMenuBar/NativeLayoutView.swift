@@ -2,6 +2,7 @@ import SwiftUI
 
 struct NativeLayoutView: View {
     @ObservedObject var manager: NativeMenuBarManager
+    let reconnect: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -29,7 +30,7 @@ struct NativeLayoutView: View {
                     HStack {
                         Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                             .fixedSize(horizontal: false, vertical: true)
-                        Button("Reconnect…", action: manager.requestMenuBarAccess)
+                        Button("Reconnect…", action: reconnect)
                     }
                 }
                 LayoutGroups(
@@ -39,8 +40,6 @@ struct NativeLayoutView: View {
                     move: manager.move
                 )
                 AdvancedLayoutSettings(manager: manager, hasMembers: !layout.members.isEmpty)
-            } else {
-                MenuBarSetup(message: manager.message, connect: manager.requestMenuBarAccess)
             }
             Divider()
             HStack {
@@ -59,33 +58,6 @@ struct NativeLayoutView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             manager.refresh()
         }
-    }
-}
-
-private struct MenuBarSetup: View {
-    let message: String?
-    let connect: () -> Void
-
-    var body: some View {
-        VStack(spacing: 16) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable().frame(width: 88, height: 88)
-            Text("Organize your menu bar").font(.largeTitle.bold())
-            Text("My Ice needs access to one Control Center settings file to show and hide app icons.")
-                .font(.title3)
-            Text("My Ice selects the file for you. Click **Allow Access** in the next window.")
-            if let message {
-                Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-            }
-            Button("Connect Menu Bar…", action: connect)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .keyboardShortcut(.defaultAction)
-                .padding(.top, 6)
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: 400)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

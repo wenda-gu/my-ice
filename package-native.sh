@@ -67,8 +67,9 @@ Quit My Ice before updating. Drag My Ice to Applications, or replace your
 existing copy in its current folder. Eject the disk image and open the
 installed copy. Keep only one installed copy.
 
-On a new Mac, click Connect Menu Bar, then Allow Access. My Ice selects
-the Control Center settings file it needs to show and hide app icons.
+On first launch, click Allow Access. My Ice has already selected the
+Control Center settings file it needs to show and hide app icons.
+If you cancel, click the My Ice menu bar icon to try again.
 Settings and permissions stay on each Mac.
 
 Source revision $commit

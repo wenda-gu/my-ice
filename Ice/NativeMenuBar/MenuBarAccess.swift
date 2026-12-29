@@ -3,14 +3,31 @@ import AppKit
 /// Let macOS grant access to just the settings file My Ice uses.
 @MainActor
 final class MenuBarAccess: NSObject, NSOpenSavePanelDelegate {
+    private var activePanel: NSOpenPanel?
+
     static func accepts(_ url: URL) -> Bool {
         url.isFileURL && url.standardizedFileURL == MenuBarPreferences.file.standardizedFileURL
     }
 
+    func present(onApproval: @escaping (URL) -> Void) {
+        if let activePanel {
+            activePanel.makeKeyAndOrderFront(nil)
+            return
+        }
+        let panel = makePanel()
+        activePanel = panel
+        panel.begin { [weak self] response in
+            guard let self, let panel = self.activePanel else { return }
+            self.activePanel = nil
+            guard response == .OK, let url = panel.url else { return }
+            onApproval(url)
+        }
+    }
+
     func makePanel() -> NSOpenPanel {
         let panel = NSOpenPanel()
-        panel.title = "Menu Bar Controls"
-        panel.message = "Click Allow Access so My Ice can show and hide app icons in your menu bar."
+        panel.title = "Set Up My Ice"
+        panel.message = "My Ice uses the selected Control Center settings file to show and hide menu bar icons. Click Allow Access to continue."
         panel.prompt = "Allow Access"
         panel.allowedContentTypes = [.propertyList]
         panel.allowsMultipleSelection = false

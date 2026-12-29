@@ -7,7 +7,6 @@ final class NativeMenuBarManager: ObservableObject {
     private let bookmarkKey = "MenuBarControlsBookmark"
     private let membersKey = "HiddenApplications"
     private let disabledKey = "DisabledByMyIce"
-    private let access = MenuBarAccess()
     private var store: MenuBarPreferences?
     private var scopedURL: URL?
 
@@ -112,30 +111,15 @@ final class NativeMenuBarManager: ObservableObject {
             let url = try URL(resolvingBookmarkData: bookmark, options: [.withoutUI, .withoutMounting],
                               relativeTo: nil, bookmarkDataIsStale: &stale)
             try connect(url, remember: stale)
-            // Only apply on launch. Refreshing after a manual reveal must leave it open.
-            guard let changes = layout?.startupChanges, !changes.isEmpty else { return }
-            apply(changes, members: savedMembers)
         } catch {
             message = (error as? TrackedApplications.Failure)?.errorDescription
                 ?? "My Ice couldn’t reconnect to Menu Bar Controls. Allow access again to use your saved layout."
         }
     }
 
-    func requestMenuBarAccess() {
-        let panel = access.makePanel()
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            try connect(url, remember: true)
-        } catch {
-            message = error.localizedDescription
-        }
-    }
-
-    private func connect(_ url: URL, remember: Bool) throws {
-        guard MenuBarAccess.accepts(url) else {
-            message = "My Ice can only use the selected Control Center settings file. Try again without changing the selection."
-            return
-        }
+    func connect(_ url: URL, remember: Bool = true) throws {
+        guard MenuBarAccess.accepts(url) else { throw TrackedApplications.Failure.unreadable }
+        let firstConnection = layout == nil
         let scoped = url.startAccessingSecurityScopedResource()
         do {
             let preferences = MenuBarPreferences(url: url)
@@ -147,6 +131,11 @@ final class NativeMenuBarManager: ObservableObject {
             scopedURL = scoped ? url : nil
             store = preferences
             update(states)
+            // Restore the group after initial approval or a saved connection.
+            // Refreshing an active layout must leave temporary reveals alone.
+            if firstConnection, let changes = layout?.startupChanges, !changes.isEmpty {
+                apply(changes, members: savedMembers)
+            }
         } catch {
             if scoped { url.stopAccessingSecurityScopedResource() }
             throw error
