@@ -32,7 +32,7 @@ mount="$work/mounted"
 mounted=false
 cleanup() {
     if [[ "$mounted" == true ]]; then
-        hdiutil detach "$mount" -quiet || { echo "Eject $mount before removing $work" >&2; return; }
+        diskutil eject "$mount" || { echo "Eject $mount before removing $work" >&2; return; }
     fi
     rm -rf "$work"
 }
@@ -94,14 +94,16 @@ if [[ -z "$suffix" ]]; then
 fi
 
 # Test the delivered bytes without launching a second menu bar app.
-hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mount" "$image"
+diskutil image attach --readOnly --nobrowse --mountPoint "$mount" "$image"
 mounted=true
 [[ "$(readlink "$mount/Applications")" == /Applications ]]
 [[ -s "$mount/Install My Ice.txt" && -s "$mount/My Ice.app/Contents/Resources/LICENSE" ]]
 codesign --verify --strict -R='identifier "com.wendagu.MyIce"' "$mount/My Ice.app"
 cmp "$app/Contents/MacOS/My Ice" "$mount/My Ice.app/Contents/MacOS/My Ice"
-hdiutil detach -quiet "$mount"
+ditto "$mount/My Ice.app" "$work/My Ice.app"
+diskutil eject "$mount"
 mounted=false
+codesign --verify --strict "$work/My Ice.app"
 
 mv "$work/source.tar.gz" "$work/output/$name-source.tar.gz"
 (
