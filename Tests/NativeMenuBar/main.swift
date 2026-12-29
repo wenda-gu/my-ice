@@ -160,9 +160,33 @@ precondition(preferences.stringArray(forKey: "HiddenApplications") == ["app.test
 precondition(preferences.stringArray(forKey: "DisabledByMyIce") == ["app.test"])
 print("Passed icon selection, persistence, resources and fallback checks")
 
-// The custom primary action must not suppress AppKit's menu selection.
 MainActor.assumeIsolated {
     _ = NSApplication.shared
+    // Manual connection needs a readable, nonmodal prompt while the other app has focus.
+    for name in ["Cat Cursor", "An App With a Much Longer Menu Bar Name"] {
+        var cancelled = false
+        let help = MenuHelpPanel(appName: name) { cancelled = true }
+        precondition(!help.hidesOnDeactivate)
+        let content = help.contentView!
+        content.layoutSubtreeIfNeeded()
+        let labels = content.subviews.compactMap { $0 as? NSTextField }
+        precondition(labels.contains { $0.stringValue.contains(name) })
+        precondition(labels.contains { $0.stringValue.contains("Escape") })
+        for label in labels {
+            precondition(!label.isHidden && content.bounds.contains(label.frame))
+            var bounds = label.bounds
+            bounds.size.height = .greatestFiniteMagnitude
+            precondition(label.bounds.height >= label.cell!.cellSize(forBounds: bounds).height)
+        }
+        let buttons = content.subviews.compactMap { $0 as? NSButton }
+        precondition(buttons.map(\.title) == ["Cancel"])
+        precondition(buttons[0].keyEquivalent == "\u{1b}" && !cancelled)
+        buttons[0].performClick(nil)
+        precondition(cancelled)
+    }
+    print("Passed right-click prompt text layout and Cancel button checks")
+
+    // The custom primary action must not suppress AppKit's menu selection.
     let panel = NativePanel(manager: NativeMenuBarManager(), showSettings: {})
     // Startup clicks are restricted to exact status button owners and plausible
     // frames at the top of the display. Never accept a window or an offscreen icon.

@@ -20,7 +20,7 @@ final class NativeMenuBarManager: ObservableObject {
     @Published private(set) var layout: NativeLayout?
     @Published private(set) var revealedID: String?
     let menus = StatusMenuConnections()
-    private var menuHelp: NSAlert?
+    private var menuHelp: MenuHelpPanel?
     private var rehideTask: Task<Void, Never>?
     @Published var message: String?
     var didUpdate: (() -> Void)?
@@ -228,20 +228,13 @@ final class NativeMenuBarManager: ObservableObject {
     }
 
     private func explainRightClick(for id: String) {
-        let alert = NSAlert()
-        alert.messageText = "Right-click the \(LayoutApp(id: id).name) icon in the menu bar"
-        alert.informativeText = "This app didn’t open its menu automatically. Right-click its icon, then press Escape. My Ice will reuse the menu if the app makes it available."
-        alert.addButton(withTitle: "Cancel")
-        menuHelp = alert
+        let panel = MenuHelpPanel(appName: LayoutApp(id: id).name) { [weak self] in
+            self?.endReveal(id)
+        }
+        menuHelp = panel
         NSApp.activate()
-        alert.window.center()
-        alert.window.makeKeyAndOrderFront(nil)
-        alert.buttons.first?.target = self
-        alert.buttons.first?.action = #selector(cancelMenuHelp)
-    }
-
-    @objc private func cancelMenuHelp() {
-        if let revealedID { endReveal(revealedID) }
+        panel.center()
+        panel.makeKeyAndOrderFront(nil)
     }
 
     private func endReveal(_ id: String) {
@@ -254,7 +247,7 @@ final class NativeMenuBarManager: ObservableObject {
 
     private func cancelReveal() {
         if let revealedID { menus.stopListening(for: revealedID) }
-        menuHelp?.window.orderOut(nil)
+        menuHelp?.orderOut(nil)
         menuHelp = nil
         rehideTask?.cancel()
         rehideTask = nil

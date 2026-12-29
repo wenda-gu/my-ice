@@ -26,7 +26,7 @@ My Ice remembers which apps it has already asked about, so declining or revoking
 
 My Ice checks for a published menu before collapsing an icon and when connecting to a running app. Hovering or navigating with the keyboard displays available commands without changing visibility. Clicking a row temporarily reveals that icon for up to 15 seconds and requests its primary action when authorized. Selecting another app hides the previous one. Moving an app to Visible cancels its timer.
 
-Some apps only attach a menu while it is open. If no commands are available, choose **Open Menu…** to let My Ice try the app’s menu action. If the app needs a physical right-click, right-click the temporarily visible status icon and press Escape. My Ice hides the icon when it recognizes the menu closing, when you cancel, or after 60 seconds. Apps that use custom windows may never expose a menu.
+Some apps only attach a menu while it is open. If no commands are available, choose **Open Menu…** to let My Ice try the app’s menu action. If prompted, right-click the temporarily visible icon and press Escape to close its menu. To skip this step, click **Cancel** or press Escape while the prompt has focus. My Ice hides the icon when it detects the menu closing, when you cancel, or after 60 seconds. Apps that use custom windows may never expose a menu.
 
 My Ice listens for menu events only during a temporary reveal of the selected app. It keeps live menu references in memory and discards them when an app exits or leaves Hidden. With per-app access alone, Cat Cursor 0.1.0 can require another right-click after either app restarts. No menu contents are saved to disk.
 
