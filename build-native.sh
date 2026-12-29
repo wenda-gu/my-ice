@@ -22,7 +22,12 @@ plutil -insert CFBundleShortVersionString -string 0.11.12 "$plist"
 plutil -insert LSMinimumSystemVersion -string 27.0 "$plist"
 plutil -insert LSUIElement -bool true "$plist"
 cp LICENSE "$app/Contents/Resources/"
-codesign --force --options runtime --sign "${SIGN_IDENTITY:-Apple Development}" "$app"
+identity="${SIGN_IDENTITY:-Apple Development}"
+signing=(--force --options runtime --sign "$identity")
+if [[ "$identity" == "Developer ID Application"* ]]; then
+    signing+=(--timestamp)
+fi
+codesign "${signing[@]}" "$app"
 codesign --verify --strict "$app"
 dest="${BUILD_DIR:-$HOME/Library/Developer/MyIce}"
 mkdir -p "$dest"

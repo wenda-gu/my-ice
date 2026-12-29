@@ -2,6 +2,12 @@
 
 This fork uses macOS Menu Bar Controls to collapse a group of apps. The original Ice 0.11.12 window list no longer identifies individual items on macOS 27. The native build skips the original permission prompts, dividers, updater and event monitors.
 
+## Install from a disk image
+
+Use an Apple silicon Mac running macOS 27 or later. Quit My Ice before updating. Open the DMG and drag **My Ice** to **Applications**. If you already have a copy in `~/Applications`, replace it in that folder to keep a single installation. Eject the image and open the installed app. Follow the setup steps below for each Mac. A DMG carries the app only. Layouts, file access, login items and control permissions stay local to each Mac.
+
+Images marked `-development` are for local testing. Gatekeeper can block them on another Mac. Use a notarized build for general distribution.
+
 ## Run locally
 
 With Xcode 27 and an Apple Development identity, run `./build-native.sh`. The signed app goes to `~/Library/Developer/MyIce/My Ice.app`. To install in your Applications folder, quit My Ice and run `BUILD_DIR="$HOME/Applications" ./build-native.sh`. Use the same signing identity on subsequent builds. Set `SIGN_IDENTITY` if multiple identities are installed. The script builds for the current CPU without downloading packages. The original Xcode scheme also includes the legacy implementation for earlier macOS versions and requires its Swift packages and a signing team.
@@ -11,6 +17,17 @@ With Xcode 27 and an Apple Development identity, run `./build-native.sh`. The si
 3. Turn on **Launch at Login** at the bottom of Menu Bar Layout to start My Ice automatically. If macOS requests approval, use **Approve in Login Items**. The switch uses the main app registration in **System Settings → General → Login Items & Extensions**.
 4. Every launch collapses the saved Hidden group. Login launches stay in the menu bar unless setup or recovery needs attention. A normal quit restores the icons and keeps your group.
 5. Expand **Advanced** for **Restore All** and **Disconnect**. Both require confirmation. **Restore All** shows the icons My Ice hid and clears the saved group. **Disconnect** also closes file access and removes the saved bookmark. You’ll need to choose the Control Center file again. Neither action deletes that file or changes Launch at Login.
+
+## Package a release
+
+Run `./package-native.sh` for a local development DMG with the same prerequisites as the native build. The command tests and builds the source archive of the current commit in a temporary directory. It verifies the signed disk image, mounts it read-only and checks the app and Applications shortcut without launching or replacing My Ice. The output directory under `build/` contains the DMG, matching source archive and `SHA256SUMS`. Run `shasum -a 256 -c SHA256SUMS` from that directory to check both files.
+
+For distribution outside the Mac App Store, follow [Apple’s notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
+
+1. Set the intended version and increment the build number in `build-native.sh`. Commit the release changes and check out that revision on an Apple silicon Mac with Xcode 27.
+2. Install a **Developer ID Application** certificate and its private key in Keychain. If multiple identities are available, set `SIGN_IDENTITY` to the full Developer ID Application identity name. Run `xcrun notarytool store-credentials MyIce` once and enter credentials at the prompts.
+3. Run `NOTARY_PROFILE=MyIce ./package-native.sh --notarize`. This signs the app and DMG with secure timestamps, submits the DMG to Apple, waits for acceptance, staples and validates the ticket, then checks Gatekeeper. The command does not publish a release.
+4. Review the submission log with `xcrun notarytool log <submission-id> --keychain-profile MyIce`. Test a downloaded copy on another Mac, including first launch and permission setup. Publish the verified DMG, matching source archive and checksums together with a tag pointing to the tested commit. Keep the previous release available for rollback.
 
 ## Reorder apps
 
