@@ -17,7 +17,7 @@ final class NativePanel: NSObject, NSMenuDelegate {
         menu.autoenablesItems = false
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
         let ids = manager.layout?.panelIDs(running: running, revealedID: manager.revealedID) ?? []
-        let apps = ids.map(LayoutApp.init).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        let apps = manager.apps(ids, hidden: true)
         for app in apps {
             let item = NSMenuItem(title: app.name, action: nil, keyEquivalent: "")
             let submenu = NSMenu(title: app.name)

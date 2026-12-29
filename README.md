@@ -12,6 +12,12 @@ With Xcode 27 and an Apple Development identity, run `./build-native.sh`. The si
 4. Every launch collapses the saved Hidden group. Login launches stay in the menu bar unless setup or recovery needs attention. A normal quit restores the icons and keeps your group.
 5. Expand **Advanced** for **Restore All** and **Disconnect**. Both require confirmation. **Restore All** shows the icons My Ice hid and clears the saved group. **Disconnect** also closes file access and removes the saved bookmark. You’ll need to choose the Control Center file again. Neither action deletes that file or changes Launch at Login.
 
+## Reorder apps
+
+Drag a tile within **Hidden** or **Visible** and release it where the insertion line appears. You can also drag between groups to choose a position, or click a tile to send it to the end of the other group. Drop outside both groups to cancel.
+
+My Ice remembers each group’s order across refreshes and restarts. The dropdown follows **Hidden** order and skips apps that aren’t running. Reordering within **Visible** changes the layout page only. macOS controls the positions of icons on the system menu bar.
+
 ## Hidden Apps panel
 
 Click My Ice to see a list of running apps in Hidden. Click outside or press Escape to dismiss it. Closed apps stay in Menu Bar Layout and reappear in the dropdown when running. Rows use the system selection highlight on hover and during keyboard navigation.

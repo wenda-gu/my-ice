@@ -160,6 +160,45 @@ precondition(preferences.stringArray(forKey: "HiddenApplications") == ["app.test
 precondition(preferences.stringArray(forKey: "DisabledByMyIce") == ["app.test"])
 print("Passed icon selection, persistence, resources and fallback checks")
 
+// A wrapped grid uses the same insertion slot for the marker and the move.
+let tiles = ["a", "b", "c", "d", "e"]
+let frames = Dictionary(uniqueKeysWithValues: tiles.enumerated().map { index, id in
+    (id, CGRect(x: index % 3 * 100, y: index / 3 * 72, width: 90, height: 62))
+})
+func drop(_ x: CGFloat, _ y: CGFloat, dragging id: String = "a") -> LayoutDrop {
+    LayoutDrop(at: CGPoint(x: x, y: y), dragging: id, ids: tiles, frames: frames)!
+}
+precondition(drop(20, 30).before == "a" && !drop(20, 30).after)
+precondition(drop(80, 30).marker == "a" && drop(80, 30).before == "b")
+precondition(drop(280, 30).after && drop(280, 30).before == "d")
+precondition(drop(10, 80).before == "d")
+precondition(drop(145, 30, dragging: "a").before == "c")
+precondition(drop(145, 30, dragging: "c").before == "b")
+precondition(drop(280, 90).marker == "e" && drop(280, 90).before == nil)
+precondition(drop(10, 240).before == nil)
+precondition(LayoutDrop(at: .zero, dragging: "a", ids: [], frames: frames) == nil)
+
+var order = LayoutOrder(defaults: preferences)
+precondition(order.ordered(tiles, hidden: true) == tiles)
+precondition(order.moving("a", toHidden: true, before: "a", in: tiles) == nil)
+precondition(order.moving("a", toHidden: true, before: "b", in: tiles) == nil)
+precondition(order.moving("a", toHidden: true, before: "gone", in: tiles) == nil)
+order = order.moving("a", toHidden: true, before: drop(10, 80).before, in: tiles)!
+order = order.moving("z", toHidden: false, before: "x", in: ["x", "y", "z"])!
+order.save(to: preferences)
+let reloaded = LayoutOrder(defaults: preferences)
+precondition(reloaded.ordered(tiles, hidden: true) == ["b", "c", "a", "d", "e"])
+precondition(reloaded.ordered(["x", "y", "z"], hidden: false) == ["z", "x", "y"])
+precondition(reloaded.ordered(["a", "c"], hidden: true) == ["c", "a"])
+precondition(reloaded.ordered(["a", "b", "new"], hidden: true) == ["b", "a", "new"])
+let transferred = reloaded.moving("a", toHidden: false, before: "y", in: ["z", "x", "y"])!
+precondition(transferred.ordered(["a", "x", "y", "z"], hidden: false) == ["z", "x", "a", "y"])
+precondition(transferred.ordered(["b", "c", "d", "e"], hidden: true) == ["b", "c", "d", "e"])
+precondition(order.moving("x", toHidden: true, before: nil, in: []) != nil)
+precondition(preferences.stringArray(forKey: "HiddenApplications") == ["app.test"])
+precondition(preferences.stringArray(forKey: "DisabledByMyIce") == ["app.test"])
+print("Passed layout drop positions, independent saved orders and dropdown filtering checks")
+
 MainActor.assumeIsolated {
     _ = NSApplication.shared
     // Manual connection needs a readable, nonmodal prompt while the other app has focus.

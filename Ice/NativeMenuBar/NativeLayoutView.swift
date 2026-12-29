@@ -2,9 +2,6 @@ import SwiftUI
 
 struct NativeLayoutView: View {
     @ObservedObject var manager: NativeMenuBarManager
-    @GestureState private var drag: (app: LayoutApp, point: CGPoint)?
-    @State private var hiddenFrame = CGRect.zero
-    @State private var visibleFrame = CGRect.zero
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -39,9 +36,12 @@ struct NativeLayoutView: View {
                 }
             }
             if let layout = manager.layout {
-                group(layout.hidden.isEmpty && !layout.members.isEmpty ? "Hidden (shown)" : "Hidden", ids: layout.members, hidden: true)
-                    .frame(maxHeight: layout.members.count <= 5 ? 110 : 205)
-                group("Visible", ids: layout.visible, hidden: false)
+                LayoutGroups(
+                    hidden: manager.apps(layout.members, hidden: true),
+                    visible: manager.apps(layout.visible, hidden: false),
+                    showingHidden: layout.hidden.isEmpty && !layout.members.isEmpty,
+                    move: manager.move
+                )
                 AdvancedLayoutSettings(manager: manager, hasMembers: !layout.members.isEmpty)
             } else {
                 Spacer()
@@ -69,6 +69,38 @@ struct NativeLayoutView: View {
         }
         .padding(24)
         .frame(minWidth: 600, minHeight: 540)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            manager.refresh()
+        }
+    }
+}
+
+private struct TileFrames: PreferenceKey {
+    static let defaultValue: [String: CGRect] = [:]
+
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
+private struct LayoutGroups: View {
+    let hidden: [LayoutApp]
+    let visible: [LayoutApp]
+    let showingHidden: Bool
+    let move: (String, Bool, String?) -> Void
+
+    @GestureState private var drag: (app: LayoutApp, point: CGPoint)?
+    @State private var hiddenFrame = CGRect.zero
+    @State private var visibleFrame = CGRect.zero
+    @State private var frames: [String: CGRect] = [:]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            group(showingHidden ? "Hidden (shown)" : "Hidden", apps: hidden, hidden: true)
+                .frame(maxHeight: hidden.count <= 5 ? 110 : 205)
+            group("Visible", apps: visible, hidden: false)
+        }
+        .onPreferenceChange(TileFrames.self) { frames = $0 }
         .coordinateSpace(name: "layout")
         .overlay(alignment: .topLeading) {
             if let drag {
@@ -76,22 +108,27 @@ struct NativeLayoutView: View {
                     .shadow(radius: 4).position(drag.point).allowsHitTesting(false)
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            manager.refresh()
-        }
     }
 
-    private func group(_ title: String, ids: Set<String>, hidden: Bool) -> some View {
-        let apps = ids.map(LayoutApp.init).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        return IceGroupBox("\(title) · \(ids.count)") {
+    private func group(_ title: String, apps: [LayoutApp], hidden: Bool) -> some View {
+        let frame = hidden ? hiddenFrame : visibleFrame
+        let target = drag.flatMap { frame.contains($0.point) ? $0 : nil }
+        let drop = target.flatMap { LayoutDrop(at: $0.point, dragging: $0.app.id, ids: apps.map(\.id), frames: frames) }
+        return IceGroupBox("\(title) · \(apps.count)") {
             ScrollView {
                 if apps.isEmpty {
-                    Text(hidden ? "Drop an app here to hide it" : "No other enabled apps found")
+                    Text(hidden ? "Drop an app here to hide it" : "Drop an app here to show it")
                         .foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 62)
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 88))], spacing: 10) {
                         ForEach(apps) { app in
                             tile(app, hidden: hidden)
+                                .overlay(alignment: drop?.after == true ? .trailing : .leading) {
+                                    if let drop, drop.marker == app.id {
+                                        Capsule().fill(.tint).frame(width: 3, height: 54)
+                                            .allowsHitTesting(false)
+                                    }
+                                }
                         }
                     }
                 }
@@ -101,33 +138,44 @@ struct NativeLayoutView: View {
             if hidden { hiddenFrame = frame } else { visibleFrame = frame }
         }
         .overlay {
-            if let drag, !ids.contains(drag.app.id), (hidden ? hiddenFrame : visibleFrame).contains(drag.point) {
+            if let target, !apps.contains(where: { $0.id == target.app.id }) {
                 RoundedRectangle(cornerRadius: 8).stroke(.tint, lineWidth: 2).allowsHitTesting(false)
             }
         }
     }
 
     private func tile(_ app: LayoutApp, hidden: Bool) -> some View {
-        let move = { manager.move(app.id, toHidden: !hidden) }
+        let toggle = { move(app.id, !hidden, nil) }
         return VStack(spacing: 5) {
             Image(nsImage: app.icon).resizable().frame(width: 32, height: 32)
             Text(app.name).font(.caption).lineLimit(1).truncationMode(.tail)
         }
         .frame(maxWidth: .infinity, minHeight: 62)
         .contentShape(Rectangle())
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: TileFrames.self, value: [app.id: proxy.frame(in: .named("layout"))])
+            }
+        }
         .opacity(drag?.app.id == app.id ? 0.4 : 1)
-        .help("\(hidden ? "Show" : "Hide") \(app.name)\n\(app.id)")
+        .help("Drag to reorder or click to \(hidden ? "show" : "hide") \(app.name)\n\(app.id)")
         .gesture(
             DragGesture(minimumDistance: 5, coordinateSpace: .named("layout"))
                 .updating($drag) { value, state, _ in state = (app, value.location) }
                 .onEnded { value in
-                    if (hidden ? visibleFrame : hiddenFrame).contains(value.location) { move() }
+                    let point = value.location
+                    let toHidden = hiddenFrame.contains(point)
+                    guard toHidden || visibleFrame.contains(point) else { return }
+                    let ids = (toHidden ? self.hidden : visible).map(\.id)
+                    let drop = LayoutDrop(at: point, dragging: app.id, ids: ids, frames: frames)
+                    guard ids.isEmpty || drop != nil else { return }
+                    move(app.id, toHidden, drop?.before)
                 }
-                .exclusively(before: TapGesture().onEnded { move() })
+                .exclusively(before: TapGesture().onEnded { toggle() })
         )
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { move() }
+        .accessibilityAction { toggle() }
     }
 }
 

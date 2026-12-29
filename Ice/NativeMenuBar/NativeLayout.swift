@@ -47,3 +47,86 @@ struct NativeLayout {
         return Dictionary(uniqueKeysWithValues: ids.intersection(eligible).map { ($0, showing) })
     }
 }
+
+/// Ordering is a preference, never a source of membership or visibility.
+struct LayoutOrder {
+    private var hidden: [String]
+    private var visible: [String]
+
+    init(defaults: UserDefaults) {
+        hidden = defaults.stringArray(forKey: "HiddenAppOrder") ?? []
+        visible = defaults.stringArray(forKey: "VisibleAppOrder") ?? []
+    }
+
+    func save(to defaults: UserDefaults) {
+        defaults.set(hidden, forKey: "HiddenAppOrder")
+        defaults.set(visible, forKey: "VisibleAppOrder")
+    }
+
+    /// Keep the saved relative order when filtering to running apps.
+    /// Newly discovered apps follow in their original alphabetical order.
+    func ordered(_ alphabetical: [String], hidden isHidden: Bool) -> [String] {
+        var remaining = Set(alphabetical)
+        let known = (isHidden ? hidden : visible).filter { remaining.remove($0) != nil }
+        return known + alphabetical.filter { remaining.contains($0) }
+    }
+
+    func moving(_ id: String, toHidden: Bool, before anchor: String?, in destination: [String]) -> Self? {
+        var ids = destination.filter { $0 != id }
+        if let anchor {
+            guard let index = ids.firstIndex(of: anchor) else { return nil }
+            ids.insert(id, at: index)
+        } else {
+            ids.append(id)
+        }
+        guard ids != destination else { return nil }
+        var result = self
+        if toHidden {
+            result.hidden = ids
+            result.visible.removeAll { $0 == id }
+        } else {
+            result.visible = ids
+            result.hidden.removeAll { $0 == id }
+        }
+        return result
+    }
+}
+
+/// Both the insertion line and the final drop use the grid's measured tile frames.
+struct LayoutDrop {
+    let marker: String
+    let after: Bool
+    let before: String?
+
+    init?(at point: CGPoint, dragging id: String, ids: [String], frames: [String: CGRect]) {
+        let tiles = ids.enumerated().compactMap { index, id in
+            frames[id].map { (index: index, frame: $0) }
+        }
+        guard let first = tiles.first, let last = tiles.last else { return nil }
+        let tile: (index: Int, frame: CGRect)
+        if point.y < first.frame.minY {
+            tile = first
+            after = false
+        } else if point.y > last.frame.maxY {
+            tile = last
+            after = true
+        } else {
+            // Pick the closest row first, including the short final row.
+            tile = tiles.min { lhs, rhs in
+                let a = lhs.frame, b = rhs.frame
+                return (abs(a.midY - point.y), abs(a.midX - point.x))
+                     < (abs(b.midY - point.y), abs(b.midX - point.x))
+            } ?? first
+            // Dropping directly on an icon takes its slot in either direction.
+            // The edges always allow precise insertion before or after it.
+            if let source = ids.firstIndex(of: id), abs(point.x - tile.frame.midX) <= 16 {
+                after = source < tile.index
+            } else {
+                after = point.x >= tile.frame.midX
+            }
+        }
+        marker = ids[tile.index]
+        let index = tile.index + (after ? 1 : 0)
+        before = index < ids.count ? ids[index] : nil
+    }
+}

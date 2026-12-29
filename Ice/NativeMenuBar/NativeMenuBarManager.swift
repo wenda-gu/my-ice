@@ -17,6 +17,9 @@ final class NativeMenuBarManager: ObservableObject {
         }
     }
 
+    @Published private var order = LayoutOrder(defaults: .standard) {
+        didSet { order.save(to: defaults) }
+    }
     @Published private(set) var layout: NativeLayout?
     @Published private(set) var revealedID: String?
     let menus = StatusMenuConnections()
@@ -181,12 +184,29 @@ final class NativeMenuBarManager: ObservableObject {
         }
     }
 
-    func move(_ id: String, toHidden: Bool) {
-        stopPreparingMenus()
-        guard let layout, toHidden ? layout.visible.contains(id) : layout.members.contains(id) else { return }
-        var members = layout.members
-        if toHidden { members.insert(id) } else { members.remove(id) }
-        apply(layout.changes(for: [id], showing: !toHidden), members: members)
+    func apps(_ ids: Set<String>, hidden: Bool) -> [LayoutApp] {
+        let byID = Dictionary(uniqueKeysWithValues: ids.map { ($0, LayoutApp(id: $0)) })
+        let alphabetical = byID.values.sorted {
+            let comparison = $0.name.localizedStandardCompare($1.name)
+            return comparison == .orderedSame ? $0.id < $1.id : comparison == .orderedAscending
+        }
+        return order.ordered(alphabetical.map(\.id), hidden: hidden).compactMap { byID[$0] }
+    }
+
+    func move(_ id: String, toHidden: Bool, before anchor: String? = nil) {
+        guard let layout, layout.members.contains(id) || layout.visible.contains(id) else { return }
+        let destination = toHidden ? layout.members : layout.visible
+        let ids = apps(destination, hidden: toHidden).map(\.id)
+        guard let next = order.moving(id, toHidden: toHidden, before: anchor, in: ids) else { return }
+
+        if !destination.contains(id) {
+            stopPreparingMenus()
+            guard let current = self.layout else { return }
+            var members = current.members
+            if toHidden { members.insert(id) } else { members.remove(id) }
+            guard apply(current.changes(for: [id], showing: !toHidden), members: members) else { return }
+        }
+        order = next
     }
 
     func revealTemporarily(_ id: String, action: NativeAppMenu.Action,
